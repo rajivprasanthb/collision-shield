@@ -1,84 +1,55 @@
-# AI-Based Predictive Collision Risk Detection and Pedestrian Safety System
+# RoadGuard AI - Predictive Collision Risk Detection and Pedestrian Safety System
 
-## Overview
+## Problem Statement
 
-The **AI-Based Predictive Collision Risk Detection and Pedestrian Safety
-System** is an intelligent road-safety solution designed to predict
-potential collisions between vehicles and pedestrians before they occur.
+Pedestrians are at risk when vehicles approach crossings or shared road spaces. Traditional traffic monitoring often detects objects or records incidents but may not identify dangerous interactions early enough to warn road users. A system that analyzes movement and predicts possible conflicts can help provide earlier warnings and improve road safety.
 
-The system uses camera-based AI to detect and track road users, analyze
-their movement, and estimate whether their future paths may intersect.
-When a high-risk situation is identified, it activates warning devices
-to alert approaching road users.
+## Description
+
+RoadGuard AI is an AI-based road-safety system designed to predict potential collisions between vehicles and pedestrians before they occur. A camera captures the road environment, and a computer-vision model detects and tracks road users. The system analyzes their positions, speed, direction, and movement trajectories to estimate whether their paths may intersect. It classifies situations as Safe, Caution, or High Risk. When a high-risk situation is identified, a controller can activate warning devices such as flashing LEDs, buzzers, or electronic displays. An IoT dashboard can also be used to monitor detected events and risk levels.
 
 ## Key Features
 
--   **Real-Time Object Detection:** Identifies vehicles, motorcycles,
-    bicycles, and pedestrians.
--   **Object Tracking:** Tracks detected road users across video frames.
--   **Motion Estimation:** Analyzes position, speed, direction, and
-    relative distance.
--   **Trajectory Prediction:** Estimates the likely future movement of
-    vehicles and pedestrians.
--   **Collision Risk Assessment:** Classifies situations as **Safe**,
-    **Caution**, or **High Risk**.
--   **Early Warning System:** Activates flashing LEDs, buzzers, or
-    electronic displays when a potential collision is predicted.
--   **IoT Monitoring:** Can transmit event details, detected objects,
-    location, and risk level to a monitoring dashboard.
+- Real-time detection of vehicles, motorcycles, bicycles, and pedestrians.
+- Object tracking across successive video frames.
+- Movement analysis, including speed, direction, and relative distance.
+- Trajectory prediction to identify potential collision situations.
+- Collision risk classification into Safe, Caution, and High Risk.
+- Automated warning alerts using LEDs, buzzers, and roadside displays.
+- IoT dashboard for monitoring collision risks and detected events.
 
-## How It Works
+## Technologies Used
 
-1.  A roadside or intersection-mounted camera captures live video.
-2.  An AI model detects vehicles and pedestrians in the video.
-3.  The system tracks each detected object and analyzes its movement.
-4.  It predicts their future trajectories and evaluates possible path
-    conflicts.
-5.  The risk-analysis module assigns a risk level.
-6.  If a high-risk situation is detected, a controller activates the
-    warning devices.
-7.  Event information can be sent to an IoT dashboard for monitoring.
+- **Programming Language:** Python
+- **Computer Vision:** OpenCV
+- **Object Detection:** YOLO
+- **Deep Learning:** AI-based object detection and tracking
+- **Edge AI Platform:** NVIDIA Jetson
+- **Microcontroller:** ESP32
+- **Sensors:** Camera, optional Radar, LiDAR, and Ultrasonic sensors
+- **Communication:** Wi-Fi and IoT
 
-## Hardware Components
+## Tools Used
 
--   Camera
--   Edge-AI computing platform
--   ESP32 or another embedded controller
--   Flashing LEDs or roadside warning lights
--   Buzzer
--   Electronic display (optional)
--   Radar, LiDAR, Ultrasonic, or Time-of-Flight sensors (optional)
+- **Visual Studio Code:** Code development and editing.
+- **Git:** Version control.
+- **GitHub:** Source code hosting and team collaboration.
+- **Figma:** UI/UX design and dashboard prototyping.
+- **Postman:** Backend API testing.
 
-## Software and Technologies
+## Team Members
 
--   AI-based object detection and tracking
--   Computer vision
--   Motion and trajectory analysis
--   Collision-risk assessment
--   Wi-Fi / IoT communication
--   IoT monitoring dashboard
+| Name | Roll Number | Role |
+|---|---|---|
+| RAJIVPRASANTH B | 7376251CS356 | Team Lead, Backend |
+| SANTHOSH M | 7376251CS388 | Frontend |
+| SASWAANTH KJ | 7376251CS392 | Backend |
+| DARSHAN K | 7376251CS142 | Database Management |
+| DEEPIKA S | 7376251CS143 | UI/UX |
+| KAREN VINTILA F | 7376251CS239 | UI/UX |
 
-> The specific AI model, programming language, and dashboard framework
-> depend on the final implementation.
+## How to Run
 
-## Expected Outcome
+To be added.
 
-The system aims to identify dangerous vehicle--pedestrian interactions
-in advance and provide timely warnings. A prototype can be demonstrated
-using a scaled road or intersection model with moving vehicles and
-pedestrians.
-
-## Future Improvements
-
--   Improve prediction accuracy using historical movement data.
--   Integrate additional sensors for more reliable distance and motion
-    estimation.
--   Enhance performance under different lighting and visibility
-    conditions.
--   Expand the IoT dashboard with event history and monitoring features.
-
-## Project Objective
-
-To improve pedestrian safety and help reduce road accidents by
-predicting potential collisions and providing early warnings rather than
-only detecting objects or recording incidents.
+Setup and execution instructions will be updated after the project code, dependencies, and hardware configuration are finalized.
