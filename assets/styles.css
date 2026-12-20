@@ -1,0 +1,709 @@
+/* ==========================================================================
+   AI-Based Predictive Collision Risk Detection & Pedestrian Safety System
+   Phase 1 Theme: Dark Blue (#0B1F3A), Blue (#1D4ED8 / #2563EB), White (#FFFFFF)
+   ========================================================================== */
+
+/* Main App Background */
+.stApp {
+    background-color: #F4F7FC;
+    color: #0F172A;
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+[data-testid="stHeader"] {
+    background-color: #F4F7FC;
+}
+
+/* Main Content Spacing */
+.block-container {
+    padding-top: 1.75rem;
+    padding-bottom: 2.5rem;
+    max-width: 1200px;
+}
+
+/* Sidebar: Dark Blue Theme */
+[data-testid="stSidebar"] {
+    background: linear-gradient(180deg, #0B1F3A 0%, #102A4C 100%);
+    color: #FFFFFF;
+    border-right: 1px solid #1E3A5F;
+}
+
+[data-testid="stSidebar"] * {
+    color: #E2E8F0;
+}
+
+[data-testid="stSidebar"] h1,
+[data-testid="stSidebar"] h2,
+[data-testid="stSidebar"] h3 {
+    color: #FFFFFF;
+}
+
+[data-testid="stSidebar"] hr {
+    border-color: rgba(255, 255, 255, 0.16);
+}
+
+/* Sidebar Brand Card */
+.sidebar-brand {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(147, 197, 253, 0.25);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    margin-bottom: 1rem;
+}
+
+.sidebar-brand-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: #FFFFFF !important;
+    margin: 0 0 0.2rem 0;
+    letter-spacing: 0.01em;
+}
+
+.sidebar-brand-sub {
+    font-size: 0.78rem;
+    color: #BFDBFE !important;
+    margin: 0;
+}
+
+.sidebar-status-box {
+    background: rgba(29, 78, 216, 0.28);
+    border-left: 3px solid #60A5FA;
+    border-radius: 6px;
+    padding: 0.7rem 0.85rem;
+    margin-top: 0.75rem;
+    font-size: 0.82rem;
+    line-height: 1.45;
+}
+
+.sidebar-status-box strong {
+    color: #FFFFFF !important;
+}
+
+/* Sidebar Radio Navigation */
+[data-testid="stSidebar"] [role="radiogroup"] label {
+    background: transparent;
+    border-radius: 8px;
+    padding: 0.48rem 0.75rem;
+    margin-bottom: 0.25rem;
+    border: 1px solid transparent;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+[data-testid="stSidebar"] [role="radiogroup"] label:hover {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: rgba(147, 197, 253, 0.25);
+}
+
+/* Hero / Header Banner */
+.hero-banner {
+    background: linear-gradient(125deg, #0B1F3A 0%, #1E3A8A 58%, #2563EB 100%);
+    color: #FFFFFF;
+    padding: 1.65rem 2rem;
+    border-radius: 14px;
+    margin-bottom: 1.5rem;
+    box-shadow: 0 8px 24px rgba(11, 31, 58, 0.14);
+}
+
+.hero-badge {
+    display: inline-block;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #DBEAFE;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 0.24rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.65rem;
+}
+
+.hero-title {
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1.25;
+    margin: 0 0 0.5rem 0;
+    color: #FFFFFF;
+}
+
+.hero-desc {
+    font-size: 0.96rem;
+    line-height: 1.55;
+    color: #E0ECFF;
+    margin: 0;
+    max-width: 820px;
+}
+
+/* Section Headings */
+.section-heading {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0B1F3A;
+    margin: 1.15rem 0 0.65rem 0;
+    padding-left: 0.65rem;
+    border-left: 4px solid #1D4ED8;
+}
+
+/* KPI Metric Cards */
+.metric-card {
+    background: #FFFFFF;
+    border: 1px solid #DBE4F0;
+    border-top: 4px solid #1D4ED8;
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    height: 100%;
+}
+
+.metric-card.metric-dark {
+    border-top-color: #0B1F3A;
+}
+
+.metric-card.metric-safe {
+    border-top-color: #16A34A;
+}
+
+.metric-card.metric-caution {
+    border-top-color: #EAB308;
+}
+
+.metric-card.metric-high {
+    border-top-color: #DC2626;
+}
+
+.metric-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #475569;
+    margin-bottom: 0.35rem;
+}
+
+.metric-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #0B1F3A;
+    line-height: 1.15;
+    margin-bottom: 0.3rem;
+}
+
+.metric-value.safe-text {
+    color: #15803D;
+    font-size: 1.6rem;
+}
+
+.metric-value.caution-text {
+    color: #A16207;
+    font-size: 1.6rem;
+}
+
+.metric-value.high-text {
+    color: #B91C1C;
+    font-size: 1.6rem;
+}
+
+/* Active Risk Indicator Highlight */
+.risk-card-active-safe {
+    box-shadow: 0 0 0 2px #16A34A, 0 4px 14px rgba(22, 163, 74, 0.16);
+}
+
+.risk-card-active-caution {
+    box-shadow: 0 0 0 2px #EAB308, 0 4px 14px rgba(234, 179, 8, 0.22);
+}
+
+.risk-card-active-high {
+    box-shadow: 0 0 0 2px #DC2626, 0 4px 14px rgba(220, 38, 38, 0.20);
+}
+
+.risk-active-badge {
+    display: inline-block;
+    float: right;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.14rem 0.5rem;
+    border-radius: 999px;
+    background: #0B1F3A;
+    color: #FFFFFF;
+}
+
+/* Compact Risk Telemetry Strip */
+.risk-strip {
+    background: #FFFFFF;
+    border: 1px solid #DBE4F0;
+    border-radius: 10px;
+    padding: 0.7rem 0.95rem;
+    margin: 0.1rem 0 0.85rem 0;
+}
+
+.risk-strip-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #0B1F3A;
+    margin-bottom: 0.45rem;
+}
+
+.risk-bar-bg {
+    width: 100%;
+    height: 8px;
+    background: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 0.55rem;
+}
+
+.risk-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.15s ease;
+}
+
+.risk-strip-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    font-size: 0.78rem;
+    color: #475569;
+}
+
+.risk-strip-stats strong {
+    color: #0B1F3A;
+}
+
+.metric-sub {
+    font-size: 0.82rem;
+    color: #64748B;
+}
+
+/* General White Panel Card */
+.panel-card {
+    background: #FFFFFF;
+    border: 1px solid #DBE4F0;
+    border-radius: 12px;
+    padding: 1.2rem 1.35rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    margin-bottom: 1rem;
+}
+
+.panel-card-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #0B1F3A;
+    margin: 0 0 0.45rem 0;
+}
+
+.panel-card-text {
+    font-size: 0.88rem;
+    color: #475569;
+    margin: 0;
+    line-height: 1.5;
+}
+
+/* Static Risk Indicator Cards */
+.risk-card {
+    background: #FFFFFF;
+    border-radius: 12px;
+    padding: 1.05rem 1.2rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+    border: 1px solid #DBE4F0;
+    height: 100%;
+}
+
+.risk-card-safe {
+    border-left: 6px solid #16A34A;
+    background: linear-gradient(90deg, #F0FDF4 0%, #FFFFFF 35%);
+}
+
+.risk-card-caution {
+    border-left: 6px solid #EAB308;
+    background: linear-gradient(90deg, #FEFCE8 0%, #FFFFFF 35%);
+}
+
+.risk-card-high {
+    border-left: 6px solid #DC2626;
+    background: linear-gradient(90deg, #FEF2F2 0%, #FFFFFF 35%);
+}
+
+.risk-dot {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    margin-right: 0.45rem;
+    vertical-align: middle;
+}
+
+.dot-safe {
+    background-color: #16A34A;
+}
+
+.dot-caution {
+    background-color: #EAB308;
+}
+
+.dot-high {
+    background-color: #DC2626;
+}
+
+.risk-title {
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.35rem;
+}
+
+.risk-title-safe {
+    color: #15803D;
+}
+
+.risk-title-caution {
+    color: #A16207;
+}
+
+.risk-title-high {
+    color: #B91C1C;
+}
+
+.risk-desc {
+    font-size: 0.84rem;
+    color: #475569;
+    line-height: 1.45;
+    margin: 0;
+}
+
+/* Alert Notification Panel */
+.alert-panel {
+    background: #FFFFFF;
+    border: 1px solid #BFDBFE;
+    border-left: 5px solid #1D4ED8;
+    border-radius: 12px;
+    padding: 1.15rem 1.3rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+
+.alert-panel-safe {
+    border-color: #BBF7D0;
+    border-left-color: #16A34A;
+}
+
+.alert-panel-caution {
+    border-color: #FDE68A;
+    border-left-color: #EAB308;
+}
+
+.alert-panel-high {
+    border-color: #FECACA;
+    border-left-color: #DC2626;
+}
+
+.alert-banner {
+    border-radius: 10px;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.75rem;
+    font-size: 0.96rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+}
+
+.alert-banner-safe {
+    background: #F0FDF4;
+    border: 1px solid #86EFAC;
+    color: #15803D;
+}
+
+.alert-banner-caution {
+    background: #FEFCE8;
+    border: 1px solid #FDE047;
+    color: #A16207;
+}
+
+.alert-banner-high {
+    background: #FEF2F2;
+    border: 1px solid #FCA5A5;
+    color: #B91C1C;
+}
+
+.alert-log-title {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #475569;
+    margin: 0.75rem 0 0.35rem 0;
+}
+
+.alert-event {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-left: 4px solid #94A3B8;
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+    margin-top: 0.4rem;
+    font-size: 0.81rem;
+    color: #334155;
+    line-height: 1.4;
+}
+
+.alert-event-safe { border-left-color: #16A34A; }
+.alert-event-caution { border-left-color: #EAB308; }
+.alert-event-high { border-left-color: #DC2626; }
+
+.alert-event-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    color: #64748B;
+    margin-bottom: 0.15rem;
+}
+
+.alert-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.65rem;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.alert-title {
+    font-size: 0.96rem;
+    font-weight: 700;
+    color: #0B1F3A;
+    margin: 0;
+}
+
+.alert-pill {
+    display: inline-block;
+    background: #EFF6FF;
+    color: #1D4ED8;
+    border: 1px solid #BFDBFE;
+    font-size: 0.75rem;
+    font-weight: 600;
+    padding: 0.18rem 0.6rem;
+    border-radius: 999px;
+}
+
+.alert-pill-safe {
+    background: #DCFCE7;
+    color: #15803D;
+    border-color: #86EFAC;
+}
+
+.alert-pill-caution {
+    background: #FEF9C3;
+    color: #A16207;
+    border-color: #FDE047;
+}
+
+.alert-pill-high {
+    background: #FEE2E2;
+    color: #B91C1C;
+    border-color: #FCA5A5;
+}
+
+.alert-item {
+    background: #F8FAFC;
+    border: 1px solid #E2E8F0;
+    border-radius: 8px;
+    padding: 0.7rem 0.9rem;
+    margin-top: 0.55rem;
+    font-size: 0.86rem;
+    color: #334155;
+    line-height: 1.45;
+}
+
+.alert-item strong {
+    color: #0B1F3A;
+}
+
+/* File Uploader Styling */
+[data-testid="stFileUploader"] {
+    background: #FFFFFF;
+    border: 1.5px dashed #60A5FA;
+    border-radius: 12px;
+    padding: 0.85rem 1rem 1rem 1rem;
+}
+
+[data-testid="stFileUploader"] label {
+    color: #0B1F3A !important;
+    font-weight: 600 !important;
+}
+
+/* Video Preview Placeholder Box */
+.upload-placeholder {
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 10px;
+    padding: 1rem 1.15rem;
+    margin-top: 0.75rem;
+    color: #1E3A8A;
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.upload-warning {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    border-left: 4px solid #D97706;
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin-top: 0.75rem;
+    color: #92400E;
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+/* Phase 2 Detection Breakdown Chips */
+.detection-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin: 0.65rem 0 0.85rem 0;
+}
+
+.det-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: #FFFFFF;
+    border: 1px solid #DBE4F0;
+    border-radius: 999px;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #0B1F3A;
+}
+
+.det-swatch {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.swatch-car { background-color: #2563EB; }
+.swatch-moto { background-color: #0B2A74; }
+.swatch-bike { background-color: #EAB308; }
+.swatch-ped { background-color: #16A34A; }
+
+/* Phase 3 Movement Direction Chips */
+.dir-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    margin: 0 0 0.75rem 0;
+}
+
+.dir-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #EFF6FF;
+    border: 1px solid #BFDBFE;
+    border-radius: 999px;
+    padding: 0.2rem 0.68rem;
+    font-size: 0.77rem;
+    font-weight: 600;
+    color: #1E3A8A;
+}
+
+.dir-chip-approach {
+    background: #FEF2F2;
+    border-color: #FECACA;
+    color: #B91C1C;
+}
+
+.dir-chip-away {
+    background: #F0FDF4;
+    border-color: #BBF7D0;
+    color: #15803D;
+}
+
+/* Action Buttons */
+div.stButton > button[kind="primary"] {
+    background-color: #1D4ED8;
+    border-color: #1D4ED8;
+    color: #FFFFFF;
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+div.stButton > button[kind="primary"]:hover {
+    background-color: #1E3A8A;
+    border-color: #1E3A8A;
+    color: #FFFFFF;
+}
+
+div.stButton > button[kind="secondary"] {
+    border-color: #CBD5E1;
+    color: #0B1F3A;
+    font-weight: 600;
+    border-radius: 8px;
+}
+
+/* Roadmap Table / Phase Pills */
+.phase-row {
+    background: #FFFFFF;
+    border: 1px solid #DBE4F0;
+    border-radius: 10px;
+    padding: 0.75rem 1rem;
+    margin-bottom: 0.55rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
+.phase-row-active {
+    border-color: #2563EB;
+    background: #EFF6FF;
+}
+
+.phase-name {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #0B1F3A;
+}
+
+.phase-desc {
+    font-size: 0.82rem;
+    color: #475569;
+    margin-top: 0.15rem;
+}
+
+.phase-tag {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 0.22rem 0.65rem;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.tag-active {
+    background: #1D4ED8;
+    color: #FFFFFF;
+}
+
+.tag-planned {
+    background: #E2E8F0;
+    color: #334155;
+}
+
+/* Footer */
+.app-footer {
+    margin-top: 2rem;
+    padding-top: 0.9rem;
+    border-top: 1px solid #CBD5E1;
+    color: #64748B;
+    font-size: 0.8rem;
+    text-align: center;
+}
