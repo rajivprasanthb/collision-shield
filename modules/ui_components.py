@@ -10,6 +10,7 @@ Integrates all six phases into one Streamlit interface:
 """
 
 import html
+import inspect
 import os
 import tempfile
 import time
@@ -36,6 +37,22 @@ from modules.tracker import MovementTracker, reset_model_tracker
 # Performance tuning constants
 FRAME_SKIP = 2                # Process every 2nd video frame
 UI_UPDATE_INTERVAL_S = 0.12   # Throttle non-critical dashboard widget updates
+
+
+def _get_image_width_kwargs(st_image_fn=st.image) -> Dict[str, Any]:
+    """Use width='stretch' when supported; fall back on older Streamlit releases."""
+    params = inspect.signature(st_image_fn).parameters
+    width_param = params.get("width")
+    if width_param is not None and (
+        "stretch" in str(width_param.annotation) or width_param.default == "content"
+    ):
+        return {"width": "stretch"}
+    if "use_container_width" in params:
+        return {"use_container_width": True}
+    return {"use_column_width": True}
+
+
+_IMAGE_WIDTH_KWARGS: Dict[str, Any] = _get_image_width_kwargs()
 
 DEFAULT_DIRECTIONS: Dict[str, int] = {
     "Left": 0,
@@ -505,8 +522,8 @@ def render_video_upload(kpi_placeholder=None, risk_placeholder=None, alert_place
             frame_placeholder.image(
                 st.session_state["last_frame_rgb"],
                 channels="RGB",
-                use_column_width=True,
                 caption="Last processed frame",
+                **_IMAGE_WIDTH_KWARGS,
             )
             current_idx, total_idx = st.session_state.get("frame_progress", (0, 0))
             if total_idx > 0:
@@ -701,11 +718,11 @@ def render_video_upload(kpi_placeholder=None, risk_placeholder=None, alert_place
             frame_placeholder.image(
                 display_rgb,
                 channels="RGB",
-                use_column_width=True,
                 caption=(
                     f"{frame_label} | {eff_fps:.1f} eff FPS | "
                     f"{PROCESS_WIDTH}x{PROCESS_HEIGHT} | imgsz={DEFAULT_IMGSZ} | 1/{FRAME_SKIP} frames"
                 ),
+                **_IMAGE_WIDTH_KWARGS,
             )
             if total_frames > 0 and (processed_idx == 1 or (now_wall - last_progress_push) >= 0.25):
                 progress_placeholder.progress(min(1.0, raw_frame_idx / total_frames))
