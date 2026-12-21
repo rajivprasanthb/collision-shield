@@ -24,6 +24,11 @@ TARGET_CLASSES: Dict[int, str] = {
 VEHICLE_CLASS_IDS = {1, 2, 3}
 PEDESTRIAN_CLASS_ID = 0
 
+# Optimized processing defaults for real-time speed
+PROCESS_WIDTH = 640
+PROCESS_HEIGHT = 360
+DEFAULT_IMGSZ = 416
+
 # BGR bounding-box colors matched to a clean blue/dark-blue dashboard theme
 CLASS_COLORS_BGR: Dict[int, Tuple[int, int, int]] = {
     0: (61, 163, 22),    # Pedestrian - Green (#16A34A)
@@ -33,20 +38,45 @@ CLASS_COLORS_BGR: Dict[int, Tuple[int, int, int]] = {
 }
 
 DEFAULT_MODEL_PATH = str(Path(__file__).resolve().parent.parent / "yolov8n.pt")
+_MODEL_CACHE: Dict[str, Any] = {}
 
 
 def load_yolo_model(model_path: str = DEFAULT_MODEL_PATH) -> Any:
-    """Load and return a pretrained lightweight YOLOv8n model."""
+    """Load and cache a pretrained lightweight YOLOv8n model for reuse."""
+    resolved = str(Path(model_path).resolve())
+    cached = _MODEL_CACHE.get(resolved)
+    if cached is not None:
+        return cached
+
     from ultralytics import YOLO
 
-    return YOLO(model_path)
+    model = YOLO(resolved)
+    _MODEL_CACHE[resolved] = model
+    return model
+
+
+def resize_for_processing(
+    frame_bgr: np.ndarray,
+    target_width: int = PROCESS_WIDTH,
+    target_height: int = PROCESS_HEIGHT,
+) -> np.ndarray:
+    """Resize a BGR frame to the target processing resolution (default 640x360)."""
+    height, width = frame_bgr.shape[:2]
+    if width == target_width and height == target_height:
+        return frame_bgr
+    return cv2.resize(
+        frame_bgr,
+        (target_width, target_height),
+        interpolation=cv2.INTER_AREA,
+    )
 
 
 def detect_frame(
     frame_bgr: np.ndarray,
     model: Any,
     confidence: float = 0.35,
-    imgsz: int = 640,
+    imgsz: int = DEFAULT_IMGSZ,
+    copy_frame: bool = True,
 ) -> Tuple[np.ndarray, Dict[str, int]]:
     """Run single-frame YOLO detection and draw boxes, labels, and scores.
 
@@ -54,12 +84,13 @@ def detect_frame(
         frame_bgr: Input video frame in OpenCV BGR format.
         model: Loaded ultralytics YOLO model instance.
         confidence: Minimum detection confidence threshold (0.0 to 1.0).
-        imgsz: Inference image size passed to YOLO.
+        imgsz: Inference image size passed to YOLO (default 416).
+        copy_frame: Set False to annotate in place and avoid an extra frame copy.
 
     Returns:
         A tuple of (annotated_frame_bgr, counts_dict).
     """
-    annotated = frame_bgr.copy()
+    annotated = frame_bgr.copy() if copy_frame else frame_bgr
     counts: Dict[str, int] = {
         "vehicles": 0,
         "pedestrians": 0,

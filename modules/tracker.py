@@ -18,10 +18,21 @@ import numpy as np
 
 from modules.detector import (
     CLASS_COLORS_BGR,
+    DEFAULT_IMGSZ,
     PEDESTRIAN_CLASS_ID,
     TARGET_CLASSES,
     VEHICLE_CLASS_IDS,
 )
+
+# ByteTrack parameters tuned for 640x360 frames processed with frame skipping
+BYTETRACK_TUNING: Dict[str, Any] = {
+    "track_high_thresh": 0.30,
+    "track_low_thresh": 0.10,
+    "new_track_thresh": 0.35,
+    "track_buffer": 45,
+    "match_thresh": 0.85,
+    "fuse_score": True,
+}
 
 DIRECTION_COLORS_BGR: Dict[str, Tuple[int, int, int]] = {
     "Left": (235, 99, 37),         # Blue
@@ -33,13 +44,29 @@ DIRECTION_COLORS_BGR: Dict[str, Tuple[int, int, int]] = {
 }
 
 
+def configure_bytetrack(model: Any, overrides: Dict[str, Any] = BYTETRACK_TUNING) -> None:
+    """Apply ID-consistency tuning directly to attached ByteTrack instances."""
+    predictor = getattr(model, "predictor", None)
+    if predictor is None or not hasattr(predictor, "trackers"):
+        return
+    for tracker in predictor.trackers:
+        args = getattr(tracker, "args", None)
+        if args is not None:
+            for key, value in overrides.items():
+                if hasattr(args, key):
+                    setattr(args, key, value)
+        if "track_buffer" in overrides and hasattr(tracker, "max_frames_lost"):
+            tracker.max_frames_lost = int(overrides["track_buffer"])
+
+
 def reset_model_tracker(model: Any) -> None:
-    """Reset Ultralytics internal ByteTrack state before a new video run."""
+    """Reset and tune Ultralytics internal ByteTrack state before a new video run."""
     predictor = getattr(model, "predictor", None)
     if predictor is not None and hasattr(predictor, "trackers"):
         for tracker in predictor.trackers:
             if hasattr(tracker, "reset"):
                 tracker.reset()
+        configure_bytetrack(model)
 
 
 def estimate_movement_direction(
@@ -88,9 +115,15 @@ def estimate_movement_direction(
 class MovementTracker:
     """Maintains per-ID position history, directions, and unique counts."""
 
-    def __init__(self, max_trail_length: int = 12, tracker_config: str = "bytetrack.yaml") -> None:
+    def __init__(
+        self,
+        max_trail_length: int = 10,
+        tracker_config: str = "bytetrack.yaml",
+        max_stale_frames: int = 90,
+    ) -> None:
         self.max_trail_length = max_trail_length
         self.tracker_config = tracker_config
+        self.max_stale_frames = max_stale_frames
         self.reset()
 
     def reset(self) -> None:
@@ -101,6 +134,19 @@ class MovementTracker:
         self.unique_car_ids: set = set()
         self.unique_motorcycle_ids: set = set()
         self.unique_bicycle_ids: set = set()
+        self._step_count: int = 0
+        self._tracker_tuned: bool = False
+
+    def _prune_stale_tracks(self) -> None:
+        """Remove inactive track histories to keep memory bounded on long videos."""
+        cutoff = self._step_count - self.max_stale_frames
+        if cutoff <= 0:
+            return
+        stale_ids = [
+            tid for tid, state in self.track_history.items() if state.get("last_seen", 0) < cutoff
+        ]
+        for tid in stale_ids:
+            del self.track_history[tid]
 
     def _update_track_state(
         self,
@@ -123,6 +169,7 @@ class MovementTracker:
                 "direction": "Tracking",
                 "cls_id": cls_id,
                 "trail": trail,
+                "last_seen": self._step_count,
             }
             return center, "Tracking", trail
 
@@ -144,6 +191,7 @@ class MovementTracker:
         state["curr_area"] = area
         state["direction"] = direction
         state["cls_id"] = cls_id
+        state["last_seen"] = self._step_count
         state["trail"].append((int(round(center[0])), int(round(center[1]))))
 
         return prev_pos, direction, state["trail"]
@@ -153,7 +201,8 @@ class MovementTracker:
         frame_bgr: np.ndarray,
         model: Any,
         confidence: float = 0.35,
-        imgsz: int = 640,
+        imgsz: int = DEFAULT_IMGSZ,
+        copy_frame: bool = True,
     ) -> Tuple[np.ndarray, Dict[str, Any]]:
         """Run ByteTrack on a single frame and annotate IDs, boxes, and directions.
 
@@ -161,12 +210,14 @@ class MovementTracker:
             frame_bgr: Input OpenCV frame in BGR format.
             model: Loaded ultralytics YOLO model instance.
             confidence: Minimum detection confidence threshold.
-            imgsz: Inference image size passed to YOLO.
+            imgsz: Inference image size passed to YOLO (default 416).
+            copy_frame: Set False to annotate in place and avoid an extra frame copy.
 
         Returns:
             Tuple of (annotated_frame_bgr, tracking_counts_dict).
         """
-        annotated = frame_bgr.copy()
+        self._step_count += 1
+        annotated = frame_bgr.copy() if copy_frame else frame_bgr
         direction_counts: Dict[str, int] = {
             "Left": 0,
             "Right": 0,
@@ -197,6 +248,13 @@ class MovementTracker:
             persist=True,
             verbose=False,
         )
+
+        if not self._tracker_tuned:
+            configure_bytetrack(model)
+            self._tracker_tuned = True
+
+        if self._step_count % 30 == 0:
+            self._prune_stale_tracks()
 
         if not results:
             return annotated, counts

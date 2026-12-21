@@ -20,9 +20,22 @@ import cv2
 import streamlit as st
 
 from modules.alert_system import AlertManager, get_audio_html
-from modules.detector import detect_frame, get_video_metadata, load_yolo_model, open_video_capture
+from modules.detector import (
+    DEFAULT_IMGSZ,
+    PROCESS_HEIGHT,
+    PROCESS_WIDTH,
+    detect_frame,
+    get_video_metadata,
+    load_yolo_model,
+    open_video_capture,
+    resize_for_processing,
+)
 from modules.risk_analyzer import analyze_collision_risk, draw_risk_overlay, empty_risk_result
 from modules.tracker import MovementTracker, reset_model_tracker
+
+# Performance tuning constants
+FRAME_SKIP = 2                # Process every 2nd video frame
+UI_UPDATE_INTERVAL_S = 0.12   # Throttle non-critical dashboard widget updates
 
 DEFAULT_DIRECTIONS: Dict[str, int] = {
     "Left": 0,
@@ -518,25 +531,54 @@ def render_video_upload(kpi_placeholder=None, risk_placeholder=None, alert_place
 
     meta = get_video_metadata(cap)
     total_frames = int(meta["frame_count"])
-    fps = float(meta["fps"])
-    frame_idx = 0
+    raw_fps = float(meta["fps"])
+    effective_fps = max(1.0, raw_fps / float(FRAME_SKIP))
+    raw_frame_idx = 0
+    processed_idx = 0
     finished_naturally = False
     empty_video_error = False
     start_wall = time.perf_counter()
 
-    # Cache last pushed HTML to avoid redundant WebSocket payloads
+    # Cache last pushed HTML and timestamps to minimize Streamlit WebSocket traffic
     last_kpi_html = ""
     last_risk_html = ""
     last_alert_html = ""
     last_breakdown_html = ""
     last_strip_html = ""
+    last_ui_push = 0.0
+    last_progress_push = 0.0
 
     try:
         while st.session_state.get("is_processing", False):
+            # Use cap.grab() on skipped frames to avoid unnecessary BGR decoding
+            if raw_frame_idx > 0 and FRAME_SKIP > 1:
+                eof_during_skip = False
+                for _ in range(FRAME_SKIP - 1):
+                    if not cap.grab():
+                        eof_during_skip = True
+                        break
+                    raw_frame_idx += 1
+                if eof_during_skip:
+                    st.session_state["is_processing"] = False
+                    if is_tracking:
+                        last_risk = st.session_state.get("risk", empty_risk_result())
+                        st.session_state["status_message"] = (
+                            f"Processing complete ({processed_idx} frames analyzed, every {FRAME_SKIP}nd frame). "
+                            f"Unique vehicles: {len(tracker.unique_vehicle_ids)} | "
+                            f"Unique pedestrians: {len(tracker.unique_pedestrian_ids)} | "
+                            f"Final risk: {last_risk['level']} ({last_risk['score']}/100)."
+                        )
+                    else:
+                        st.session_state["status_message"] = (
+                            f"Processing complete ({processed_idx} frames analyzed, every {FRAME_SKIP}nd frame)."
+                        )
+                    finished_naturally = True
+                    break
+
             ret, frame_bgr = cap.read()
             if not ret:
                 st.session_state["is_processing"] = False
-                if frame_idx == 0:
+                if processed_idx == 0:
                     st.session_state["status_message"] = (
                         "Error: Could not read any frames from the uploaded video file. "
                         "Please upload a valid MP4 or AVI video."
@@ -545,67 +587,69 @@ def render_video_upload(kpi_placeholder=None, risk_placeholder=None, alert_place
                 elif is_tracking:
                     last_risk = st.session_state.get("risk", empty_risk_result())
                     st.session_state["status_message"] = (
-                        f"Processing complete ({frame_idx} frames). "
+                        f"Processing complete ({processed_idx} frames analyzed, every {FRAME_SKIP}nd frame). "
                         f"Unique vehicles: {len(tracker.unique_vehicle_ids)} | "
                         f"Unique pedestrians: {len(tracker.unique_pedestrian_ids)} | "
                         f"Final risk: {last_risk['level']} ({last_risk['score']}/100)."
                     )
                 else:
                     st.session_state["status_message"] = (
-                        f"Processing complete ({frame_idx} frames processed)."
+                        f"Processing complete ({processed_idx} frames analyzed, every {FRAME_SKIP}nd frame)."
                     )
                 finished_naturally = True
                 break
 
-            frame_idx += 1
+            raw_frame_idx += 1
+            processed_idx += 1
+
+            # Downscale to 640x360 once before inference, tracking, and display
+            frame_resized = resize_for_processing(frame_bgr, PROCESS_WIDTH, PROCESS_HEIGHT)
+
             if is_tracking:
                 annotated_bgr, counts = tracker.track_frame(
-                    frame_bgr,
+                    frame_resized,
                     model=model,
                     confidence=confidence,
+                    imgsz=DEFAULT_IMGSZ,
+                    copy_frame=False,
                 )
-                fh, fw = annotated_bgr.shape[:2]
                 risk = analyze_collision_risk(
                     active_tracks=counts.get("active_tracks", []),
-                    frame_width=fw,
-                    frame_height=fh,
-                    fps=fps,
+                    frame_width=PROCESS_WIDTH,
+                    frame_height=PROCESS_HEIGHT,
+                    fps=effective_fps,
                 )
                 annotated_bgr = draw_risk_overlay(annotated_bgr, risk)
                 alert_state = alert_mgr.update(risk, audio_enabled=audio_enabled)
             else:
-                det_bgr, det_counts = detect_frame(
-                    frame_bgr,
+                annotated_bgr, det_counts = detect_frame(
+                    frame_resized,
                     model=model,
                     confidence=confidence,
+                    imgsz=DEFAULT_IMGSZ,
+                    copy_frame=False,
                 )
-                annotated_bgr = det_bgr
                 counts = _empty_counts()
                 counts.update(det_counts)
                 risk = empty_risk_result()
                 alert_state = alert_mgr.get_state()
 
-            display_rgb = _prepare_display_rgb(annotated_bgr, max_width=960)
+            display_rgb = _prepare_display_rgb(annotated_bgr, max_width=PROCESS_WIDTH)
 
             st.session_state["counts"] = counts
             st.session_state["risk"] = risk
             st.session_state["last_frame_rgb"] = display_rgb
-            st.session_state["frame_progress"] = (frame_idx, total_frames)
+            st.session_state["frame_progress"] = (raw_frame_idx, total_frames)
 
-            # Push updates only when rendered HTML actually changes
-            if kpi_placeholder is not None:
-                kpi_html = render_kpi_cards_html(counts, risk=risk, is_live=True)
-                if kpi_html != last_kpi_html:
-                    kpi_placeholder.markdown(kpi_html, unsafe_allow_html=True)
-                    last_kpi_html = kpi_html
+            # Always push alerts immediately on transitions; throttle other HTML widgets
+            now_wall = time.perf_counter()
+            should_push_ui = (
+                processed_idx == 1
+                or alert_state.get("changed")
+                or (now_wall - last_ui_push) >= UI_UPDATE_INTERVAL_S
+            )
 
-            if risk_placeholder is not None:
-                risk_html = render_risk_indicators_html(active_level=risk["level"])
-                if risk_html != last_risk_html:
-                    risk_placeholder.markdown(risk_html, unsafe_allow_html=True)
-                    last_risk_html = risk_html
-
-            if alert_placeholder is not None:
+            if alert_placeholder is not None and (alert_state.get("changed") or processed_idx == 1):
                 alert_html = render_alert_panel_html(alert_state)
                 if alert_html != last_alert_html:
                     alert_placeholder.markdown(alert_html, unsafe_allow_html=True)
@@ -617,28 +661,55 @@ def render_video_upload(kpi_placeholder=None, risk_placeholder=None, alert_place
                     unsafe_allow_html=True,
                 )
 
-            breakdown_html = render_breakdown_html(counts, show_directions=is_tracking)
-            if breakdown_html != last_breakdown_html:
-                breakdown_placeholder.markdown(breakdown_html, unsafe_allow_html=True)
-                last_breakdown_html = breakdown_html
+            if should_push_ui:
+                last_ui_push = now_wall
+                if kpi_placeholder is not None:
+                    kpi_html = render_kpi_cards_html(counts, risk=risk, is_live=True)
+                    if kpi_html != last_kpi_html:
+                        kpi_placeholder.markdown(kpi_html, unsafe_allow_html=True)
+                        last_kpi_html = kpi_html
 
-            if is_tracking:
-                strip_html = render_risk_strip_html(risk)
-                if strip_html != last_strip_html:
-                    risk_strip_placeholder.markdown(strip_html, unsafe_allow_html=True)
-                    last_strip_html = strip_html
+                if risk_placeholder is not None:
+                    risk_html = render_risk_indicators_html(active_level=risk["level"])
+                    if risk_html != last_risk_html:
+                        risk_placeholder.markdown(risk_html, unsafe_allow_html=True)
+                        last_risk_html = risk_html
 
-            elapsed = max(0.001, time.perf_counter() - start_wall)
-            proc_fps = frame_idx / elapsed
-            frame_label = f"Frame {frame_idx}" + (f" / {total_frames}" if total_frames > 0 else "")
+                if alert_placeholder is not None:
+                    alert_html = render_alert_panel_html(alert_state)
+                    if alert_html != last_alert_html:
+                        alert_placeholder.markdown(alert_html, unsafe_allow_html=True)
+                        last_alert_html = alert_html
+
+                breakdown_html = render_breakdown_html(counts, show_directions=is_tracking)
+                if breakdown_html != last_breakdown_html:
+                    breakdown_placeholder.markdown(breakdown_html, unsafe_allow_html=True)
+                    last_breakdown_html = breakdown_html
+
+                if is_tracking:
+                    strip_html = render_risk_strip_html(risk)
+                    if strip_html != last_strip_html:
+                        risk_strip_placeholder.markdown(strip_html, unsafe_allow_html=True)
+                        last_strip_html = strip_html
+
+            elapsed = max(0.001, now_wall - start_wall)
+            eff_fps = raw_frame_idx / elapsed
+            frame_label = (
+                f"Frame {raw_frame_idx}"
+                + (f" / {total_frames}" if total_frames > 0 else "")
+            )
             frame_placeholder.image(
                 display_rgb,
                 channels="RGB",
                 use_column_width=True,
-                caption=f"{frame_label} | {proc_fps:.1f} FPS",
+                caption=(
+                    f"{frame_label} | {eff_fps:.1f} eff FPS | "
+                    f"{PROCESS_WIDTH}x{PROCESS_HEIGHT} | imgsz={DEFAULT_IMGSZ} | 1/{FRAME_SKIP} frames"
+                ),
             )
-            if total_frames > 0:
-                progress_placeholder.progress(min(1.0, frame_idx / total_frames))
+            if total_frames > 0 and (processed_idx == 1 or (now_wall - last_progress_push) >= 0.25):
+                progress_placeholder.progress(min(1.0, raw_frame_idx / total_frames))
+                last_progress_push = now_wall
     finally:
         cap.release()
 
